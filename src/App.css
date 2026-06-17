@@ -1,0 +1,45 @@
+#map {
+  position: absolute;
+  inset: 0;
+}
+
+#layer-panel {
+  position: absolute;
+  top: 16px;
+  left: 12px;
+  z-index: 10;
+}
+
+/* .mapboxgl-ctrl-logo,
+.mapboxgl-ctrl-attrib {
+  display: none !important;
+} */
+
+#map .mapboxgl-ctrl-bottom-left .mapboxgl-ctrl-logo {
+  display: none;
+}
+
+.mapboxgl-ctrl-bottom-left .mapboxgl-ctrl:has(.mapboxgl-ctrl-logo) {
+  margin: 0;
+}
+
+.mapboxgl-ctrl-bottom-left .mapboxgl-ctrl.mapboxgl-ctrl-scale {
+  font-size: 14px;
+}
+
+svg.svg-icon-style {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  color: #1f2226;
+}
+
+.layer-panel-container {
+  width: 360px;
+  max-height: calc(100vh - 100px);
+}
+.layer-panel-container .ant-card-body {
+  padding: 0;
+  /* height: calc(100% - 38px); */
+  overflow: hidden;
+}
