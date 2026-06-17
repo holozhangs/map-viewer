@@ -8,7 +8,7 @@ export default defineConfig({
   server: {
     host: '0.0.0.0',
     port: 5173,
-    allowedHosts: ['dev.bitmappro.com', 'localhost'],
+    allowedHosts: ['devlocal.bitmappro.com', 'localhost'],
     proxy: {
       '/bac': {
         target: 'https://dev16.bitmappro.com',
