@@ -13,8 +13,13 @@ import { buildAllLayers } from './style/layers'
 import { PanelContainer } from './panel/PanelContainer'
 import { GotoBar } from './panel/GotoBar'
 import { ErrorScreen } from './panel/ErrorScreen'
+import { mountFpsHud } from './panel/FpsHud'
 import type { StoryDetails, VectorAssetRelation } from './types'
 import './App.css'
+
+// Perf test knob: multiplies the generated vector layer count (shared source).
+// Set to 1 for normal rendering, raise to 2/5/10/20 to stress layer count.
+const LAYER_MULTIPLIER = 1;
 
 function App() {
   const mapContainerRef = useRef<HTMLDivElement>(null)
@@ -90,6 +95,7 @@ function App() {
         const m = createMap(mapContainerRef.current, story)
         mapRef.current = m
         setMap(m)
+        mountFpsHud()
 
         const ordered = orderVectorRelations(
           story.vector_asset_relation,
@@ -135,12 +141,25 @@ function App() {
             })
           }
 
-          for (const layer of buildAllLayers(ordered)) {
+          const builtLayers = buildAllLayers(ordered, LAYER_MULTIPLIER)
+          const addStart = performance.now()
+          for (const layer of builtLayers) {
             m.addLayer(layer)
           }
+          const addMs = performance.now() - addStart
           ;(window as unknown as { map: MapboxGL.Map }).map = m
           const style = m.getStyle()
           console.log('[map.sources]', style.sources)
+          console.log(
+            '[perf] multiplier=%d  layers=%d  addLayer=%sms',
+            LAYER_MULTIPLIER,
+            builtLayers.length,
+            addMs.toFixed(1),
+          )
+          const idleStart = performance.now()
+          m.once('idle', () => {
+            console.log('[perf] load→idle=%sms', (performance.now() - idleStart).toFixed(1))
+          })
           console.log(
             '[map.layers]',
             (style.layers ?? []).map((l) => ({

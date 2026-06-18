@@ -85,7 +85,10 @@ function listEntries(relations: VectorAssetRelation[]): LayerEntry[] {
  * 2. 同 z_val:relations 数组靠后的 relation 先 add(在下);靠前的 relation 后 add(在上)
  * 3. 同 z_val 同 relation:legends index 大的先 add(在下),小的后 add(在上)
  */
-export function buildAllLayers(relations: VectorAssetRelation[]): MapboxGL.AnyLayer[] {
+export function buildAllLayers(
+  relations: VectorAssetRelation[],
+  multiplier = 1,
+): MapboxGL.AnyLayer[] {
   const entries = listEntries(relations)
 
   entries.sort((a, b) => {
@@ -93,6 +96,8 @@ export function buildAllLayers(relations: VectorAssetRelation[]): MapboxGL.AnyLa
     if (a.relIndex !== b.relIndex) return b.relIndex - a.relIndex
     return b.legendRank - a.legendRank
   })
+
+  const copies = Math.max(1, Math.floor(multiplier))
 
   const layers: MapboxGL.AnyLayer[] = []
   for (const e of entries) {
@@ -102,19 +107,32 @@ export function buildAllLayers(relations: VectorAssetRelation[]): MapboxGL.AnyLa
         `[buildAllLayers] no legend for cate=${e.cate} in relation=${e.rel.relation_name} (layer_id=${e.rel.layer_id})`,
       )
     }
-    layers.push({
-      id: layerIdOf(e.rel.layer_id, e.z_val, e.cate),
-      type: GEOM_TO_TYPE[e.rel.geometry_type],
-      source: String(e.rel.layer_id),
-      'source-layer': sourceLayerOf(e.rel.layer_id),
-      filter: [
-        'all',
-        ['==', ['get', 'Z_VAL'], `${e.z_val}`], // Z_VAL is string in test data
-        ['==', ['get', e.rel.catetitle_field], e.cate],
-      ],
-      layout: { visibility: 'visible' },
-      paint: buildPaint(e.rel, legend, e.cate),
-    } as MapboxGL.AnyLayer)
+    const baseId = layerIdOf(e.rel.layer_id, e.z_val, e.cate)
+    const type = GEOM_TO_TYPE[e.rel.geometry_type]
+    const source = String(e.rel.layer_id)
+    const sourceLayer = sourceLayerOf(e.rel.layer_id)
+    const filter = [
+      'all',
+      ['==', ['get', 'Z_VAL'], `${e.z_val}`], // Z_VAL is string in test data
+      ['==', ['get', e.rel.catetitle_field], e.cate],
+    ]
+    const paint = buildPaint(e.rel, legend, e.cate)
+
+    // Emit `copies` layers per entry. k=0 keeps the original id (so multiplier=1
+    // is identical to before); k>=1 gets a __dupK suffix. All copies share the
+    // same source/source-layer/filter/paint — perf test isolates layer count,
+    // not tile traffic. Copies stay adjacent so stacking order is unchanged.
+    for (let k = 0; k < copies; k++) {
+      layers.push({
+        id: k === 0 ? baseId : `${baseId}__dup${k}`,
+        type,
+        source,
+        'source-layer': sourceLayer,
+        filter: [...filter],
+        layout: { visibility: 'visible' },
+        paint: { ...paint },
+      } as MapboxGL.AnyLayer)
+    }
   }
 
   return layers
